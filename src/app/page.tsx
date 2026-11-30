@@ -3,9 +3,11 @@ import Link from "next/link";
 import { ButtonAnchor, ButtonLink, buttonClass } from "@/components/button";
 import { Eyebrow } from "@/components/eyebrow";
 import { Mural } from "@/components/mural";
-import { EventMeta, PageHero, illustrations } from "@/components/page-hero";
+import { EventMeta, PageHero } from "@/components/page-hero";
+import { OrganizersSection } from "@/components/organizers-section";
 import { SiteFooter } from "@/components/site-footer";
 import { SponsorsSection } from "@/components/sponsors-section";
+import { illustrations } from "@/content/illustrations";
 import { pastHosts, photos, schedule, showVolunteerCta, site, stats } from "@/content/site";
 
 // Dados estruturados pra Google (rich result de evento) — https://schema.org/Event
@@ -76,7 +78,7 @@ export default function Home() {
 
       <Mural />
 
-      {/* Faixa marigold: participação por convite + WhatsApp */}
+      {/* Faixa marigold: participação por convite + e-mail */}
       <section className="bg-marigold-wash text-ink">
         <div className="mx-auto grid max-w-page gap-12 px-4 py-15 sm:px-6 md:grid-cols-2 md:items-end">
           <div className="flex flex-col gap-4">
@@ -84,14 +86,17 @@ export default function Home() {
             <h2 className="font-display text-heading">Participação por convite.</h2>
             <p className="max-w-[44ch] text-body-md">
               As vagas para participantes do Summit são limitadas e as inscrições acontecem por convite da
-              organização. Para dúvidas, fale com a gente no WhatsApp.
+              organização. Para dúvidas, fale com a gente por e-mail.
             </p>
           </div>
           <div className="flex flex-col gap-4 md:items-end md:text-right">
             <p className="text-body-md font-semibold">Dúvidas sobre o evento</p>
-            <ButtonAnchor href={site.whatsappUrl} target="_blank" rel="noreferrer" variant="secondary" size="md">
-              WhatsApp {site.whatsapp}
+            <ButtonAnchor href={`mailto:${site.contactEmail}`} variant="secondary" size="md">
+              Enviar e-mail
             </ButtonAnchor>
+            <a href={`mailto:${site.contactEmail}`} className="text-body underline underline-offset-4 break-all">
+              {site.contactEmail}
+            </a>
             {showVolunteerCta && (
               <p className="text-body">
                 Quer ajudar a fazer acontecer?{" "}
@@ -105,14 +110,14 @@ export default function Home() {
         </div>
       </section>
 
-      {/* Faixa grass: tagline + números */}
-      <section id="o-evento" className="bg-grass text-ink">
+      {/* Faixa grass: tagline + números. Texto preto fixo: branco sobre Grass não passa AA. */}
+      <section id="o-evento" className="bg-grass text-obsidian">
         <div className="mx-auto flex max-w-page flex-col gap-12 px-4 py-15 sm:px-6">
           <div className="flex flex-col gap-6">
-            <Eyebrow>O evento</Eyebrow>
+            <Eyebrow tone="obsidian">O evento</Eyebrow>
             <p className="max-w-[20ch] font-display text-heading-lg">{site.tagline}.</p>
           </div>
-          <dl className="grid grid-cols-2 gap-x-6 gap-y-8 border-t border-ink pt-6 lg:grid-cols-4">
+          <dl className="grid grid-cols-2 gap-x-6 gap-y-8 border-t border-obsidian pt-6 lg:grid-cols-4">
             {stats.map((st) => (
               <div key={st.label} className="flex flex-col gap-2">
                 <dd className="font-display text-heading">{st.value}</dd>
@@ -187,6 +192,9 @@ export default function Home() {
             ))}
           </ul>
         </section>
+
+        {/* Organização: cadastrada no painel; some sem organizadores ativos */}
+        <OrganizersSection />
 
         {/* Programação */}
         <section id="programacao" className="mx-auto flex w-full max-w-page scroll-mt-8 flex-col gap-15 px-4 sm:px-6">

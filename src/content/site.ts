@@ -14,11 +14,13 @@ export const site = {
   city: "Goiânia - GO",
   cityName: "Goiânia",
   state: "GO",
-  contactEmail: "contato@8020digital.com.br",
-  whatsapp: "+55 62 98221-4275",
-  whatsappUrl: "https://wa.me/5562982214275",
+  // Único canal de contato do site (decisão de 2026-10-22: sem WhatsApp da organização nas páginas públicas)
+  contactEmail: "tsstartupweekendbrasil@gmail.com",
   instagram: "https://www.instagram.com/techstarsstartupweekendsummit/",
   organizer: "Techstars",
+  // Empresa organizadora, exigida no rodapé pelos meios de pagamento (sem endereço nem telefone)
+  legalName: "D. PICUCCI GESTAO DE COMUNIDADES LTDA",
+  cnpj: "41.092.588/0001-38",
   // Google Analytics 4 (stream do projeto Firebase "startupweekendsummit")
   gaId: "G-T2LRML1JEF",
   organizerUrl: "https://www.techstars.com",
@@ -106,16 +108,16 @@ export const benefits = [
 
 export const steps = [
   { title: "Inscreva-se", text: "Preencha o formulário abaixo. Leva menos de 2 minutos." },
-  { title: "Bate-papo", text: "A organização entra em contato pelo WhatsApp para alinhar expectativas." },
+  { title: "Bate-papo", text: "A organização entra em contato por e-mail para alinhar expectativas." },
   { title: "Onboarding", text: "Encontro online com toda a equipe para explicar funções e cronograma." },
   { title: "Summit", text: "4 a 6 de dezembro. Você faz parte da história do evento em Goiânia." },
 ];
 
-// Contatos comerciais (deck institucional, slide "Contato comercial")
+// Time comercial (deck institucional, slide "Contato comercial"). O contato é só pelo e-mail único do site (`site.contactEmail`).
 export const commercialContacts = [
-  { name: "Jackeline Mendes", role: "Comercial", email: "jackeline.m.ferreira@gmail.com", phone: "(62) 99402-5205", wa: "5562994025205" },
-  { name: "Roldão Barros Jr.", role: "Líder da organização", email: "ola@roldaobarros.com", phone: "(62) 98221-4275", wa: "5562982214275" },
-  { name: "Pedro Silva", role: "Marketing", email: "contato@8020digital.com.br", phone: "(62) 99396-2325", wa: "5562993962325" },
+  { name: "Jackeline Mendes", role: "Comercial" },
+  { name: "Roldão Barros Jr.", role: "Líder da organização" },
+  { name: "Pedro Silva", role: "Marketing" },
 ];
 
 // Cotas de patrocínio e contrapartidas (deck institucional). Ordem das colunas = ordem de `tiers`.

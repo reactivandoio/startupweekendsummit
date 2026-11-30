@@ -1,26 +1,34 @@
 import { GoogleAnalytics } from "@next/third-parties/google";
 import type { Metadata, Viewport } from "next";
-import { Inter, Inter_Tight, JetBrains_Mono } from "next/font/google";
+import localFont from "next/font/local";
 import { MobileNav } from "@/components/site-nav";
+import { ThemeProvider } from "@/components/theme";
 import { site } from "@/content/site";
+import { themeColor } from "@/lib/theme-core";
+import { resolveTheme } from "@/lib/theme";
 import "./globals.css";
 
-const inter = Inter({
+// Fontes no projeto (subset latin, arquivos variáveis do Google Fonts), sem buscar no Google durante o build:
+// next/font/google passou a quebrar o build no runner do GitHub (ver docs/lessons/2026-10-30-next-font-google-ci.md).
+const inter = localFont({
+  src: "./fonts/inter-latin.woff2",
   variable: "--font-inter",
-  subsets: ["latin"],
-  weight: ["400", "600"],
+  weight: "100 900",
+  display: "swap",
 });
 
-const interTight = Inter_Tight({
+const interTight = localFont({
+  src: "./fonts/inter-tight-latin.woff2",
   variable: "--font-inter-tight",
-  subsets: ["latin"],
-  weight: ["400", "700"],
+  weight: "100 900",
+  display: "swap",
 });
 
-const jetbrainsMono = JetBrains_Mono({
+const jetbrainsMono = localFont({
+  src: "./fonts/jetbrains-mono-latin.woff2",
   variable: "--font-jetbrains-mono",
-  subsets: ["latin"],
-  weight: "400",
+  weight: "100 800",
+  display: "swap",
 });
 
 const title = `${site.name} | ${site.cityName}, ${site.dateShort}`;
@@ -59,16 +67,21 @@ export const metadata: Metadata = {
   category: "events",
 };
 
-export const viewport: Viewport = {
-  themeColor: "#ffffff",
-};
+// Cor da barra do navegador acompanha o tema da requisição
+export async function generateViewport(): Promise<Viewport> {
+  return { themeColor: themeColor[await resolveTheme()] };
+}
 
-export default function RootLayout({ children }: LayoutProps<"/">) {
+// O tema (cookie do visitante, senão o padrão do painel) já vai no HTML: nada de flash do tema errado
+export default async function RootLayout({ children }: LayoutProps<"/">) {
+  const theme = await resolveTheme();
   return (
-    <html lang="pt-BR" className={`${inter.variable} ${interTight.variable} ${jetbrainsMono.variable} h-full`}>
+    <html lang="pt-BR" data-theme={theme} className={`${inter.variable} ${interTight.variable} ${jetbrainsMono.variable} h-full`}>
       <body className="flex min-h-full flex-col overflow-x-hidden">
-        {children}
-        <MobileNav />
+        <ThemeProvider initial={theme}>
+          {children}
+          <MobileNav />
+        </ThemeProvider>
       </body>
       <GoogleAnalytics gaId={site.gaId} />
     </html>

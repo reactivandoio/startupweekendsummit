@@ -30,15 +30,53 @@ export const maskOpaKey = (key: string) => `${key.slice(0, 9)}…${key.slice(-4)
 
 export type ChargeStatus = "PENDING" | "PAID" | "EXPIRED" | "CANCELED";
 
+export type ChargeKind = "PIX_QR" | "PAYMENT_LINK";
+
 // Só os campos da cobrança que o site usa
 export type OpaCharge = {
   id: string;
   amountCents: number;
   status: ChargeStatus;
+  kind: ChargeKind;
   brCode: string | null;
+  paymentLink: string | null; // checkout do link de pagamento (Abacate Pay: Pix e cartão à vista)
+  paymentId: string | null; // pagamento que quitou a cobrança (GET /v1/payments/{id})
   expiresAt: string;
   paidAt: string | null;
 };
+
+// Só os campos do pagamento que o site usa
+export type OpaPayment = {
+  id: string;
+  method: "PIX" | "CREDIT_CARD" | "DEBIT_CARD" | "BOLETO" | "ACCOUNT_MONEY" | "OTHER";
+  charge: { id: string; kind: ChargeKind } | null;
+};
+
+// Meio de pagamento gravado na inscrição. Pelo kind da cobrança na criação; quando o pagamento pode ser consultado,
+// vale o método dele (o link do Abacate também aceita Pix).
+export type PaymentMethod = "pix" | "card";
+export const paymentMethodLabel: Record<PaymentMethod, string> = { pix: "Pix", card: "Cartão de crédito" };
+export const methodFromKind = (kind: ChargeKind): PaymentMethod => (kind === "PAYMENT_LINK" ? "card" : "pix");
+export function methodFromPayment(method: OpaPayment["method"] | undefined, fallback: PaymentMethod): PaymentMethod {
+  if (method === "PIX") return "pix";
+  if (method === "CREDIT_CARD" || method === "DEBIT_CARD") return "card";
+  return fallback;
+}
+
+// Descrição da cobrança: o Abacate Pay recusa acentos e travessões e corta em 100 caracteres. O Opa Pingou já
+// normaliza na conta Abacate, mas mandamos pronta em todas as cobranças (Pix e cartão) para o texto ser o mesmo.
+export const DESCRIPTION_MAX = 100;
+export function chargeDescription(text: string): string {
+  return text
+    .normalize("NFD")
+    .replace(/[̀-ͯ]/g, "")
+    .replace(/[‐-―−]/g, "-")
+    .replace(/[^\x20-\x7e]/g, "")
+    .replace(/\s+/g, " ")
+    .trim()
+    .slice(0, DESCRIPTION_MAX)
+    .trim();
+}
 
 export type OpaEvent = {
   id: string;
@@ -83,4 +121,36 @@ export class OpaApiError extends Error {
     this.requestId = requestId;
     this.retryAfter = retryAfter;
   }
+}
+
+// Endpoint de webhook como a API devolve (só os campos que o painel usa)
+export type OpaWebhookEndpoint = { id: string; url: string; events: string[]; testMode: boolean; status: "ACTIVE" | "DISABLED"; lastDeliveredAt: string | null };
+
+// Mesma URL de webhook: host sem diferença de caixa e sem a barra do fim
+const normalizeUrl = (url: string) => {
+  try {
+    const u = new URL(url);
+    return `${u.protocol}//${u.host.toLowerCase()}${u.pathname.replace(/\/+$/, "")}${u.search}`;
+  } catch {
+    return url.trim().replace(/\/+$/, "");
+  }
+};
+export const sameWebhookUrl = (a: string, b: string) => normalizeUrl(a) === normalizeUrl(b);
+
+// Outros cadastros apontando para a URL deste site que não são o salvo no banco: o segredo deles não está aqui,
+// então toda entrega recebe 400 de assinatura e o Opa Pingou desativa o endpoint depois de ~45h de tentativas.
+export const duplicateWebhooks = <E extends Pick<OpaWebhookEndpoint, "id" | "url">>(endpoints: E[], url: string, savedId: string | null) =>
+  endpoints.filter((e) => e.id !== savedId && sameWebhookUrl(e.url, url));
+
+// "Cadastrar webhook" / "Trocar segredo": nunca cria um segundo endpoint para a mesma URL.
+// - o salvo ainda existe para esta URL: troca o segredo dele (pedido explícito do botão);
+// - não há salvo (ou ele sumiu), mas a conta já tem um endpoint para a URL: adota esse, preferindo o ativo,
+//   trocando o segredo (o atual não está no banco);
+// - nenhum: cria.
+export type WebhookSetupPlan = { action: "rotate"; id: string; status: OpaWebhookEndpoint["status"] } | { action: "create" };
+
+export function planWebhookSetup(endpoints: Pick<OpaWebhookEndpoint, "id" | "url" | "status">[], url: string, savedId: string | null): WebhookSetupPlan {
+  const forUrl = endpoints.filter((e) => sameWebhookUrl(e.url, url));
+  const target = forUrl.find((e) => e.id === savedId) ?? forUrl.find((e) => e.status === "ACTIVE") ?? forUrl[0];
+  return target ? { action: "rotate", id: target.id, status: target.status } : { action: "create" };
 }
